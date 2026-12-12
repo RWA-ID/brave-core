@@ -187,6 +187,50 @@ TEST_F(BraveAdsOrderExtractorValueSelectorTest,
 }
 
 TEST_F(BraveAdsOrderExtractorValueSelectorTest,
+       DoesNotGuessCurrencyForBareNumberPaddedWithNonBreakingSpace) {
+  // Arrange
+  LoadHTML(R"HTML(<span class="checkout-total">29,99&nbsp;</span>)HTML");
+
+  mojom::OrderPatternsInfoPtr mojom_order_patterns = BuildOrderPatterns();
+  mojom_order_patterns->value_currency_regexes =
+      test::OrderValueCurrencyRegexes();
+  mojom_order_patterns->value_selectors.push_back(
+      BuildSelector(".checkout-total", std::nullopt));
+
+  // Act
+  const mojom::ExtractedOrderInfoPtr mojom_extracted_order =
+      ExtractOrder(std::move(mojom_order_patterns));
+  ASSERT_TRUE(mojom_extracted_order);
+
+  // Assert
+  ASSERT_TRUE(mojom_extracted_order->value);
+  EXPECT_EQ("29,99", *mojom_extracted_order->value);
+  EXPECT_FALSE(mojom_extracted_order->currency);
+}
+
+TEST_F(BraveAdsOrderExtractorValueSelectorTest,
+       DoesNotGuessCurrencyForBareNumberPaddedWithNarrowNoBreakSpace) {
+  // Arrange
+  LoadHTML(R"HTML(<span class="checkout-total">29,99&#8239;</span>)HTML");
+
+  mojom::OrderPatternsInfoPtr mojom_order_patterns = BuildOrderPatterns();
+  mojom_order_patterns->value_currency_regexes =
+      test::OrderValueCurrencyRegexes();
+  mojom_order_patterns->value_selectors.push_back(
+      BuildSelector(".checkout-total", std::nullopt));
+
+  // Act
+  const mojom::ExtractedOrderInfoPtr mojom_extracted_order =
+      ExtractOrder(std::move(mojom_order_patterns));
+  ASSERT_TRUE(mojom_extracted_order);
+
+  // Assert
+  ASSERT_TRUE(mojom_extracted_order->value);
+  EXPECT_EQ("29,99", *mojom_extracted_order->value);
+  EXPECT_FALSE(mojom_extracted_order->currency);
+}
+
+TEST_F(BraveAdsOrderExtractorValueSelectorTest,
        PrefersLaterCurrencyTaggedMatchOverEarlierCurrencylessMatch) {
   // Arrange
   LoadHTML(R"HTML(<span class="bare-total">29.99</span>
